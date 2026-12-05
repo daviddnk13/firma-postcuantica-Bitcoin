@@ -75,20 +75,35 @@ python3 cli.py verificar --firma firma.json --mensaje "Pagar 25 USDT"
 
 ⚠️ El archivo de clave **es** el secreto: quien lo tenga puede firmar. El `.gitignore` del repo ya bloquea subirlo por accidente.
 
+## 🔓 La variante SIN ESTADO (estilo SPHINCS+)
+
+XMSS tiene un talón de Aquiles: el contador. Si firmas dos veces con la misma hoja, la seguridad se desploma. `sphincs_lite.py` implementa la otra gran respuesta, la del estándar **SLH-DSA (FIPS 205)**:
+
+- Cada firma elige su hoja **al azar** (derivada del mensaje + un valor aleatorio `R`): repetir hoja es estadísticamente despreciable.
+- La hoja es una clave **FORS** de "pocos usos" (8 árboles × 16 hojas), firmada por una WOTS+ certificada por el árbol de Merkle.
+- Resultado: **firmas ilimitadas, cero estado que custodiar** — a cambio de firmas de ~3,6 KB.
+
+```bash
+python3 sphincs_lite.py    # demo: dos firmas del mismo mensaje, hojas distintas, ambas válidas
+```
+
 ## ✅ Pruebas
 
 ```bash
-python3 -m unittest -v     # 9 pruebas: validez, alteración, agotamiento, persistencia…
+python3 -m unittest -v     # 15 pruebas: validez, alteración, agotamiento, persistencia,
+                           # formato binario y 200 firmas seguidas sin estado…
 ```
 
 ## 📁 Estructura
 
 | Archivo | Qué es |
 |---|---|
-| `firma.py` | La librería: WOTS+ + árbol de Merkle + persistencia con estado |
+| `firma.py` | La librería: WOTS+ + árbol de Merkle + persistencia con estado + formato binario |
 | `cli.py` | Interfaz de comandos (generar / firmar / verificar / demo) |
 | `comparativa.py` | ECDSA real en Python puro contra este esquema, con mediciones |
-| `test_firma.py` | Suite de pruebas |
+| `sphincs_lite.py` | La variante **sin estado**: FORS + WOTS+ + Merkle (estilo SPHINCS+) |
+| `test_firma.py` / `test_sin_estado.py` | Suites de pruebas (15 en total) |
+| `ejemplos/ejemplo_pago.py` | Historia completa: una orden de pago firmada y un atacante cazado |
 
 ## 🌍 Relación con el mundo real
 
@@ -100,9 +115,10 @@ python3 -m unittest -v     # 9 pruebas: validez, alteración, agotamiento, persi
 
 - [x] Núcleo WOTS+ + Merkle con estado y persistencia
 - [x] CLI completa y comparativa contra ECDSA
+- [x] Variante sin estado tipo SPHINCS+ (`sphincs_lite.py`, firmas de ~3,6 KB)
+- [x] Formato binario compacto de firma
 - [ ] Árboles grandes con generación de hojas bajo demanda (sin guardarlas todas)
-- [ ] Variante sin estado tipo SPHINCS+ (firmas de ~8–30 KB, sin índice que cuidar)
-- [ ] Formato binario compacto de firma
+- [ ] Hiperárbol de varias capas, como el SPHINCS+ completo
 
 ## ⚠️ Aviso
 

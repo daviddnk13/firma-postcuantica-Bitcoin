@@ -188,6 +188,26 @@ class FirmaPostCuantica:
             "ruta": [bytes.fromhex(e) for e in datos["ruta"]],
         }
 
+    # --------------------------------------- formato binario compacto
+    @staticmethod
+    def firma_a_bytes(firma: dict) -> bytes:
+        """Empaqueta la firma en bytes: índice (4) + WOTS (67×32) + ruta."""
+        partes = [struct.pack(">I", firma["indice"])]
+        partes += firma["firma_wots"]
+        partes += firma["ruta"]
+        return b"".join(partes)
+
+    @staticmethod
+    def firma_desde_bytes(datos: bytes, altura: int = ALTURA) -> dict:
+        if len(datos) != 4 + (LEN + altura) * N:
+            raise ValueError("Longitud inesperada para la altura indicada.")
+        indice = struct.unpack(">I", datos[:4])[0]
+        pos = 4
+        wots = [datos[pos + i * N: pos + (i + 1) * N] for i in range(LEN)]
+        pos += LEN * N
+        ruta = [datos[pos + i * N: pos + (i + 1) * N] for i in range(altura)]
+        return {"indice": indice, "firma_wots": wots, "ruta": ruta}
+
     @staticmethod
     def verificar(clave_publica: bytes, mensaje: bytes, firma: dict) -> bool:
         # 1) La firma WOTS reconstruye la clave pública de su hoja.

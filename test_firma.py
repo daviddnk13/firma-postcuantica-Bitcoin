@@ -63,6 +63,14 @@ class TestFirmaPostCuantica(unittest.TestCase):
         f2 = FirmaPostCuantica.firma_desde_dict(datos)
         self.assertTrue(FirmaPostCuantica.verificar(self.claves.clave_publica, MENSAJE, f2))
 
+    def test_formato_binario(self):
+        f = self.claves.firmar(MENSAJE)
+        datos = FirmaPostCuantica.firma_a_bytes(f)
+        self.assertEqual(len(datos), FirmaPostCuantica.tamano_firma(f))
+        f2 = FirmaPostCuantica.firma_desde_bytes(datos, altura=3)
+        self.assertEqual(f2["indice"], f["indice"])
+        self.assertTrue(FirmaPostCuantica.verificar(self.claves.clave_publica, MENSAJE, f2))
+
     def test_wots_pk_desde_firma(self):
         clave = ClaveWOTS(b"semilla-de-prueba")
         f = clave.firmar(MENSAJE)
