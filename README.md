@@ -1,74 +1,113 @@
-# Firma post-cuántica basada en hash (prototipo)
+# 🔐 Firma Post-Cuántica basada en Hash (WOTS+ + Merkle, tipo XMSS)
 
-Un proyecto pequeño y funcional que implementa, desde cero y solo con la
-librería estándar de Python, el tipo de firma digital que podría proteger a
-Bitcoin (y a cualquier criptomoneda) de un ordenador cuántico.
+![Python](https://img.shields.io/badge/Python-3.x-blue)
+![Solo hashlib](https://img.shields.io/badge/dependencias-0-brightgreen)
+![Esquema](https://img.shields.io/badge/esquema-WOTS%2B%20%2B%20Merkle-purple)
+![Resistente a Shor](https://img.shields.io/badge/cu%C3%A1ntico-resistente-success)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-yellow)
 
-## Por qué funciona contra un ordenador cuántico
+> **Bitcoin firma con ECDSA. Un ordenador cuántico grande lo rompe con el algoritmo de Shor.**
+> Este proyecto implementa, desde cero y solo con `hashlib`, el tipo de firma que **sobrevive** a ese ordenador: su seguridad depende únicamente de SHA-256.
 
-Bitcoin firma hoy con **ECDSA**. Un ordenador cuántico grande, con el
-algoritmo de **Shor**, puede derivar la clave privada desde la clave pública:
-por eso hay pánico cuando se habla del "tema cuántico".
+Prototipo educativo, funcional y con pruebas: genera claves, firma mensajes y archivos, verifica firmas — y se compara en vivo, cara a cara, con la ECDSA de verdad.
 
-Este proyecto firma **solo con SHA-256**. Contra una función hash no existe
-un Shor: lo mejor que tiene un ordenador cuántico es el algoritmo de
-**Grover**, que solo parte la seguridad por la mitad (256 → 128 bits
-efectivos). 128 bits sigue siendo inabordable. La seguridad del esquema no
-depende de ningún problema matemático "nuevo": depende del mismo hash que
-Bitcoin ya usa para minar.
+---
 
-## Cómo está construido (es el diseño de XMSS, RFC 8391)
-
-1. **WOTS+** (Winternitz One-Time Signature): una clave que firma **una sola
-   vez**. El mensaje se trocea en dígitos; cada dígito dice cuántas veces se
-   hashea un elemento secreto. Quien verifica completa las cadenas y llega a
-   la clave pública. Un checksum impide falsificar "hacia atrás".
-2. **Árbol de Merkle**: se generan 2⁴ = 16 claves WOTS+ y sus claves públicas
-   se combinan en un árbol. La **raíz** es la única clave pública del sistema.
-   Cada firma incluye la ruta que conecta su hoja con la raíz, así cualquiera
-   puede verificarla con solo conocer la raíz.
-3. **Con estado**: cada hoja se usa una vez y el índice avanza solo.
-   Reutilizar una hoja rompería la seguridad — es LA regla de oro de XMSS, y
-   el motivo por el que integrarlo en billeteras reales exige cuidado
-   (respaldos, sincronización entre dispositivos, etc.).
-
-## Cómo se ejecuta
+## ⚡ Demo en 10 segundos
 
 ```bash
-python3 firma.py
+python3 cli.py demo
+python3 firma.py        # demo extendida
 ```
 
-La demo genera una clave, firma el mensaje
-*"Pagar 25 USDT a la direccion TNQA…"*, verifica la firma (válida), altera
-el mensaje (la verificación falla) y firma otra vez usando automáticamente
-la siguiente hoja.
+```
+Clave pública: aa7dde0f078067cae4fa564ab6814a9f4983c2e951a15df8074fd2bb2b003035
+Mensaje: Pagar 25 USDT a la direccion TNQA...
+Firma válida: True
+Si altero el mensaje: False
+```
 
-## El precio de la resistencia cuántica
+## 🆚 Cara a cara: ECDSA vs. post-cuántica
 
-| | ECDSA (Bitcoin hoy) | Este prototipo (tipo XMSS) |
+`python3 comparativa.py` implementa ECDSA/secp256k1 en Python puro, firma el mismo mensaje con ambos esquemas y mide tu máquina:
+
+| | ECDSA (Bitcoin hoy) | Post-cuántica (este repo) |
 |---|---|---|
-| Tamaño de firma | ~64 bytes | 2.276 bytes |
-| Clave pública | 33 bytes | 32 bytes (raíz) |
-| ¿Resiste a Shor? | No | Sí |
-| ¿Con estado? | No | Sí (hojas de un uso) |
+| Clave pública | 33 bytes | 32 bytes |
+| Tamaño de firma | 64 bytes | ~2.5 KB |
+| Firmas por clave | ilimitadas | 1.024 (con estado) |
+| ¿Resiste a Shor? | **NO** | **SÍ** |
 
-Firmas ~35 veces más grandes y gestión de estado: ese es, en la práctica,
-el coste que una migración post-cuántica de Bitcoin tendría que asumir, y la
-razón por la que se habla de hacerla con años de antelación y no a la carrera.
+Firmas ~35× más grandes y gestión de estado: ese es el precio real de la resistencia cuántica, y el motivo por el que una migración de Bitcoin tendría que hacerse con años de antelación.
 
-## Relación con las propuestas reales
+## 🧠 Por qué funciona
 
-- **XMSS** está estandarizado (RFC 8391) y su variante sin estado,
-  **SPHINCS+ / SLH-DSA**, es estándar del NIST (FIPS 205) desde 2024.
-- En Bitcoin existen borradores en esta dirección (p. ej. **BIP-360**,
-  salidas "Pay to Quantum Resistant Hash"), que plantean añadir un tipo de
-  dirección resistente y una migración voluntaria y larga.
-- El problema que ningún esquema resuelve solo: las monedas **dormidas o
-  perdidas** (incluidas las de Satoshi) no pueden migrarse a sí mismas. Qué
-  hacer con ellas es una decisión de consenso, no de criptografía.
+Contra una función hash **no existe un Shor**: lo mejor que tiene un ordenador cuántico es el algoritmo de **Grover**, que solo parte la seguridad por la mitad (256 → 128 bits efectivos). 128 bits sigue siendo inabordable.
 
-## Aviso
+La construcción es el diseño de **XMSS (RFC 8391)**:
 
-Prototipo educativo: parámetros reducidos (árbol de altura 4) y PRF simple.
-No protege dinero real. Para producción están las implementaciones
-auditadas de XMSS y SLH-DSA.
+1. **WOTS+** — claves de **un solo uso**: el hash del mensaje, troceado en dígitos, dice cuántas veces se hashea cada elemento secreto; un checksum impide falsificar "hacia atrás".
+2. **Árbol de Merkle** — 2^H claves WOTS+ cuyas claves públicas se combinan en un árbol; la **raíz** es la única clave pública del sistema, y cada firma lleva la ruta que la conecta con su hoja.
+3. **Con estado** — cada hoja se usa una vez y el índice avanza solo (y se persiste al guardar la clave). Reutilizar una hoja destruye la seguridad: es LA regla de oro del esquema.
+
+```
+                raíz  =  CLAVE PÚBLICA
+               /    \
+           nodo      nodo
+          /   \     /   \
+       hoja0 hoja1 hoja2 hoja3   ← cada hoja: una clave WOTS+ de un uso
+```
+
+## 🛠️ Uso (CLI)
+
+```bash
+# 1. Generar una clave (árbol de altura 10 → 1024 firmas)
+python3 cli.py generar-clave --salida mi.clave.json --altura 10
+
+# 2. Firmar un mensaje o un archivo
+python3 cli.py firmar --clave mi.clave.json --mensaje "Pagar 25 USDT" --salida firma.json
+python3 cli.py firmar --clave mi.clave.json --archivo contrato.pdf --salida firma.json
+
+# 3. Verificar (la clave pública viaja dentro del archivo de firma)
+python3 cli.py verificar --firma firma.json --mensaje "Pagar 25 USDT"
+# → Firma VÁLIDA   (y con el mensaje alterado → Firma INVÁLIDA)
+```
+
+⚠️ El archivo de clave **es** el secreto: quien lo tenga puede firmar. El `.gitignore` del repo ya bloquea subirlo por accidente.
+
+## ✅ Pruebas
+
+```bash
+python3 -m unittest -v     # 9 pruebas: validez, alteración, agotamiento, persistencia…
+```
+
+## 📁 Estructura
+
+| Archivo | Qué es |
+|---|---|
+| `firma.py` | La librería: WOTS+ + árbol de Merkle + persistencia con estado |
+| `cli.py` | Interfaz de comandos (generar / firmar / verificar / demo) |
+| `comparativa.py` | ECDSA real en Python puro contra este esquema, con mediciones |
+| `test_firma.py` | Suite de pruebas |
+
+## 🌍 Relación con el mundo real
+
+- **XMSS** está estandarizado (RFC 8391); su prima sin estado, **SLH-DSA (SPHINCS+)**, es estándar del NIST (FIPS 205, 2024).
+- En Bitcoin hay borradores en esta dirección (p. ej. **BIP-360**, salidas *Pay to Quantum Resistant Hash*): añadir un tipo de dirección resistente y migrar con calma.
+- El problema que la criptografía sola no resuelve: las monedas **dormidas o perdidas** (incluidas las de Satoshi) no pueden migrarse a sí mismas. Qué hacer con ellas es decisión de consenso, no de matemáticas.
+
+## 🗺️ Ruta posible
+
+- [x] Núcleo WOTS+ + Merkle con estado y persistencia
+- [x] CLI completa y comparativa contra ECDSA
+- [ ] Árboles grandes con generación de hojas bajo demanda (sin guardarlas todas)
+- [ ] Variante sin estado tipo SPHINCS+ (firmas de ~8–30 KB, sin índice que cuidar)
+- [ ] Formato binario compacto de firma
+
+## ⚠️ Aviso
+
+Prototipo **educativo**: parámetros reducidos y PRF sencilla. No protege dinero real; para producción existen las implementaciones auditadas de XMSS y SLH-DSA.
+
+## 📄 Licencia
+
+MIT — úsalo, estúdialo, mejóralo.

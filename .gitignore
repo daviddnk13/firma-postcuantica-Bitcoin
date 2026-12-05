@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+# ¡Las claves privadas NUNCA se suben!
+*.clave.json
+*.firma.json
+clave.json
+firma.json

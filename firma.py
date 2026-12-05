@@ -24,6 +24,7 @@ Solo usa la librería estándar de Python (hashlib).
 """
 
 import hashlib
+import json
 import os
 import struct
 
@@ -92,11 +93,13 @@ class FirmaPostCuantica:
     CON ESTADO: nunca firma dos veces con la misma hoja.
     """
 
-    def __init__(self, semilla_maestra: bytes = None):
+    def __init__(self, semilla_maestra: bytes = None, altura: int = ALTURA):
         self._semilla = semilla_maestra or os.urandom(32)
+        self.altura = altura
+        self._num_hojas = 1 << altura
         self._claves = []
         hojas = []
-        for i in range(NUM_HOJAS):
+        for i in range(self._num_hojas):
             semilla_hoja = H(b"HOJA" + self._semilla + struct.pack(">I", i))
             clave = ClaveWOTS(semilla_hoja)
             self._claves.append(clave)
@@ -123,8 +126,12 @@ class FirmaPostCuantica:
             idx //= 2
         return ruta
 
+    @property
+    def firmas_restantes(self) -> int:
+        return self._num_hojas - self._indice
+
     def firmar(self, mensaje: bytes) -> dict:
-        if self._indice >= NUM_HOJAS:
+        if self._indice >= self._num_hojas:
             raise RuntimeError("Clave agotada: ya se usaron todas las hojas. "
                                "Hay que generar una clave nueva (así funciona XMSS).")
         i = self._indice
@@ -133,6 +140,52 @@ class FirmaPostCuantica:
             "indice": i,
             "firma_wots": self._claves[i].firmar(mensaje),
             "ruta": self._ruta_autenticacion(i),
+        }
+
+    # ------------------------------------------------------- persistencia
+    def guardar(self, ruta: str):
+        """Guarda la clave (¡incluye el secreto!) y su estado en JSON.
+
+        Ojo: quien tenga este archivo puede firmar. Es un prototipo:
+        en producción la semilla iría cifrada y en hardware seguro.
+        """
+        datos = {
+            "tipo": "firma-postcuantica-xmss-lite",
+            "version": 1,
+            "altura": self.altura,
+            "semilla": self._semilla.hex(),
+            "indice": self._indice,
+            "clave_publica": self.clave_publica.hex(),
+        }
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(datos, f, indent=2)
+
+    @classmethod
+    def cargar(cls, ruta: str) -> "FirmaPostCuantica":
+        """Reconstruye la clave desde el archivo y retoma el estado."""
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+        obj = cls(bytes.fromhex(datos["semilla"]), altura=datos["altura"])
+        if obj.clave_publica.hex() != datos["clave_publica"]:
+            raise ValueError("El archivo está corrupto: la clave pública no coincide.")
+        obj._indice = datos["indice"]  # retoma donde iba: jamás repite hoja
+        return obj
+
+    # ------------------------------------------- firmas como datos (JSON)
+    @staticmethod
+    def firma_a_dict(firma: dict) -> dict:
+        return {
+            "indice": firma["indice"],
+            "firma_wots": [e.hex() for e in firma["firma_wots"]],
+            "ruta": [e.hex() for e in firma["ruta"]],
+        }
+
+    @staticmethod
+    def firma_desde_dict(datos: dict) -> dict:
+        return {
+            "indice": datos["indice"],
+            "firma_wots": [bytes.fromhex(e) for e in datos["firma_wots"]],
+            "ruta": [bytes.fromhex(e) for e in datos["ruta"]],
         }
 
     @staticmethod
@@ -166,7 +219,7 @@ if __name__ == "__main__":
     claves = FirmaPostCuantica()
     print(f"\nClave pública (raíz de Merkle, {len(claves.clave_publica)} bytes):")
     print(" ", claves.clave_publica.hex())
-    print(f"Capacidad: {NUM_HOJAS} firmas por clave (una por hoja, sin repetir)")
+    print(f"Capacidad: {claves._num_hojas} firmas por clave (una por hoja, sin repetir)")
 
     mensaje = b"Pagar 25 USDT a la direccion TNQA8mJAx1KfPLmJ6hFQqqojhMW88JpFhY"
     print(f"\nMensaje: {mensaje.decode()}")
