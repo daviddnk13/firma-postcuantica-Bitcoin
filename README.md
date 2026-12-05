@@ -1,5 +1,10 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Firma Post-Cuántica — firmas basadas solo en hash" width="100%" />
+</p>
+
 # 🔐 Firma Post-Cuántica basada en Hash (WOTS+ + Merkle, tipo XMSS)
 
+![Pruebas](https://github.com/daviddnk13/firma-postcuantica-Bitcoin/actions/workflows/tests.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.x-blue)
 ![Solo hashlib](https://img.shields.io/badge/dependencias-0-brightgreen)
 ![Esquema](https://img.shields.io/badge/esquema-WOTS%2B%20%2B%20Merkle-purple)
@@ -104,6 +109,7 @@ python3 -m unittest -v     # 15 pruebas: validez, alteración, agotamiento, pers
 | `sphincs_lite.py` | La variante **sin estado**: FORS + WOTS+ + Merkle (estilo SPHINCS+) |
 | `test_firma.py` / `test_sin_estado.py` | Suites de pruebas (15 en total) |
 | `ejemplos/ejemplo_pago.py` | Historia completa: una orden de pago firmada y un atacante cazado |
+| `.github/workflows/tests.yml` | CI: GitHub corre las 15 pruebas solo en cada subida |
 
 ## 🌍 Relación con el mundo real
 

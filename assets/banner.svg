@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="0.55" stop-color="#10243d"/>
+      <stop offset="1" stop-color="#241047"/>
+    </linearGradient>
+    <radialGradient id="brillo" cx="0.88" cy="0.15" r="0.75">
+      <stop offset="0" stop-color="#2f81f7" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#2f81f7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="300" fill="url(#fondo)"/>
+  <rect width="1200" height="300" fill="url(#brillo)"/>
+
+  <g stroke="#ffffff" stroke-opacity="0.045">
+    <path d="M0 60 H1200 M0 120 H1200 M0 180 H1200 M0 240 H1200"/>
+    <path d="M150 0 V300 M300 0 V300 M450 0 V300 M600 0 V300 M750 0 V300 M900 0 V300 M1050 0 V300"/>
+  </g>
+
+  <!-- árbol de Merkle -->
+  <g stroke="#2f81f7" stroke-width="2" stroke-opacity="0.85">
+    <path d="M985 62 L905 138 M985 62 L1065 138"/>
+    <path d="M905 138 L860 218 M905 138 L950 218"/>
+    <path d="M1065 138 L1020 218 M1065 138 L1110 218"/>
+  </g>
+  <g fill="#0d1117" stroke="#58a6ff" stroke-width="2.5">
+    <circle cx="985" cy="62" r="16"/>
+    <circle cx="905" cy="138" r="13"/>
+    <circle cx="1065" cy="138" r="13"/>
+    <circle cx="860" cy="218" r="10"/>
+    <circle cx="950" cy="218" r="10"/>
+    <circle cx="1020" cy="218" r="10"/>
+    <circle cx="1110" cy="218" r="10"/>
+  </g>
+  <circle cx="985" cy="62" r="6" fill="#2f81f7"/>
+  <text x="985" y="262" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#58a6ff">SHA-256 en cada nodo</text>
+
+  <!-- llave decorativa -->
+  <g stroke="#a371f7" stroke-width="3" fill="none" stroke-opacity="0.9">
+    <circle cx="92" cy="238" r="17"/>
+    <path d="M104 226 L138 192 M126 204 L142 198 M118 212 L132 205"/>
+  </g>
+
+  <text x="70" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="#ffffff">Firma Post-Cuántica</text>
+  <text x="72" y="156" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="25" fill="#58a6ff">Firmas digitales basadas solo en hash</text>
+  <text x="72" y="206" font-family="Consolas, Menlo, monospace" font-size="19" fill="#c9d1d9">WOTS+ + Merkle (XMSS) · FORS sin estado (SPHINCS+)</text>
+  <text x="150" y="245" font-family="Consolas, Menlo, monospace" font-size="16" fill="#8b949e">ECDSA cae con Shor. Esto, no.</text>
+</svg>
